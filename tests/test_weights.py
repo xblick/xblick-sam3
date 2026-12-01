@@ -67,9 +67,11 @@ def test_the_file_is_the_gated_sam31_checkpoint_with_its_sha256():
 def test_without_access_the_node_says_how_to_get_it(home, server, stand_in, capsys):
     server.status = 403  # Hugging Face's answer to an account without access to a gated repository
     assert node.main(["--download-only"]) == 1
-    err = capsys.readouterr().err.strip().splitlines()
+    # the core's lines naming the session's ROS 2 node and the parameters' node (xblick 0.6) are not the node's
+    err = [line for line in capsys.readouterr().err.strip().splitlines()
+           if ": ROS 2 node " not in line and ": in ROS 2 as node " not in line]
     assert len(err) == 1 and "https://huggingface.co/facebook/sam3.1" in err[0]
-    assert ".venv/bin/hf auth login" in err[0] and "HF_TOKEN" in err[0]
+    assert "hf auth login" in err[0] and "HF_TOKEN" in err[0]  # the core's text names the hf command it suggests
     assert server.gets == [("/facebook/sam3.1/resolve/daa63191845a41281374e725f4c9e51c7a824460/sam3.1_multiplex.pt",
                              "Bearer secret")]
 
@@ -318,7 +320,9 @@ def started(monkeypatch, tmp_path):
 def test_no_download_ends_at_once_naming_the_missing_files(home, server, stand_in, started, capsys):
     start, kept = started
     assert node.main([*start, "--no-download"]) == 1
-    err = capsys.readouterr().err.strip().splitlines()
+    # the core's lines naming the session's ROS 2 node and the parameters' node (xblick 0.6) are not the node's
+    err = [line for line in capsys.readouterr().err.strip().splitlines()
+           if ": ROS 2 node " not in line and ": in ROS 2 as node " not in line]
     assert len(err) == 1 and all(path.name in err[0] for path in stand_in) and command() in err[0]
     assert server.gets == [] and not any(path.exists() for path in stand_in)
     # a read-only parameter, as every start option; --download-only is a mode of the command line, no parameter

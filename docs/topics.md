@@ -49,7 +49,7 @@ the choice.
 `xblick rerun --segmentation` draws the instance image over the colour image, with one colour per instance.
 [docs/design.md](design.md) states why the encoding is `mono16`.
 
-### `<camera>/diagnostics`
+### `/diagnostics`
 
 The node publishes the status `sam3` once a second as a `diagnostic_msgs/DiagnosticArray`. The status contains:
 
@@ -63,7 +63,7 @@ The node publishes the status `sam3` once a second as a `diagnostic_msgs/Diagnos
 The start log and every report in the log also state which transport each stream uses. The report states the frame
 rate in effect and the number of frames that `--max-hz` left out.
 
-### `<camera>/sam3/prompts`
+### `xblick/<domain>/<camera>/sam3/prompts`
 
 This is a Zenoh queryable that answers in JSON. A query without a payload returns the prompts. A query with a
 payload sets them. [docs/prompts.md](prompts.md) describes the format. The node answers at once, also while the

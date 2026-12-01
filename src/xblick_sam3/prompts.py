@@ -1,5 +1,5 @@
 """xblick-sam3-prompts: shows or sets a running xblick-sam3's prompts over its queryable
-``<camera>/<node>/prompts``.
+``xblick/<domain>/<camera>/<node>/prompts``.
 
     xblick-sam3-prompts --camera test/camera                       # the prompts now
     xblick-sam3-prompts --camera test/camera --words cup "soup can"
@@ -28,7 +28,7 @@ import time
 
 from .segmenter import Prompt
 
-PROMPTS = "prompts"  # <camera>/<node>/prompts
+PROMPTS = "prompts"  # xblick/<domain>/<camera>/<node>/prompts (topics.own)
 ASK_AGAIN_S = 0.2  # a query that reached no queryable: asked again after this
 
 
@@ -92,7 +92,7 @@ def main(argv=None) -> int:
                         help="seconds to wait for the answer (the node answers at once)")
     add_arguments(parser)
     args = parser.parse_args(argv)
-    key = f"{topics.check_name(args.camera)}/{args.node}/{PROMPTS}"
+    name = f"{topics.check_name(args.camera)}/{args.node}/{PROMPTS}"
     payload = None
     if args.words:
         payload = json.dumps({"prompts": [s.strip() for w in args.words for s in w.split(",") if s.strip()]})
@@ -100,6 +100,7 @@ def main(argv=None) -> int:
         parse(json.loads(args.json))  # fails here, not in the node
         payload = args.json
     session = open_from_args(args)
+    key = topics.own(topics.domain_of(session), name)  # xblick/<domain>/<camera>/<node>/prompts
     try:
         # right after the session opens a query reaches no queryable yet (Durchblick's find_streams: their declarations
         # arrive some 0.1-0.3 s later): asked again until an answer comes or the timeout ends

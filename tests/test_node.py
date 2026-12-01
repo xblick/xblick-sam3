@@ -230,7 +230,7 @@ def test_node_segments_given_boxes_and_takes_prompts_over_its_queryable():
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     output: list[str] = []
     threading.Thread(target=lambda: output.extend(process.stdout), daemon=True).start()
-    key = f"{CAM}/sam3/prompts"
+    key = topics.own(topics.domain_of(session), f"{CAM}/sam3/prompts")
 
     def ask(payload=None):
         replies = list(session.get(key, payload=payload, timeout=10.0))
@@ -369,7 +369,8 @@ def test_prompts_are_answered_at_once_while_the_model_works():
 
     def ask(payload=None):
         began = time.monotonic()
-        got = replies(session, f"{CAM}/sam3/prompts", 3.0, **({"payload": payload} if payload else {}))
+        got = replies(session, topics.own(topics.domain_of(session), f"{CAM}/sam3/prompts"), 3.0,
+                      **({"payload": payload} if payload else {}))
         took = time.monotonic() - began
         assert not any(r.err is not None and timed_out(r) for r in got), "".join(output)
         assert len(got) == 1 and got[0].ok is not None, ([r.err.payload.to_string() for r in got if r.err], output)

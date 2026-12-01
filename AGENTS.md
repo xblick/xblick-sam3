@@ -16,7 +16,7 @@ tools/setup.sh                                  # .venv as uv.lock fixes it, the
 .venv/bin/python -m pytest -q tests/test_node.py
 .venv/bin/ruff check src tests                  # lint, 120 columns (pyproject)
 .venv/bin/python tools/bench.py IMAGES_DIR --words cup bottle --compile default --resolution 672   # speed tables
-uv lock                                         # after a new core rev in pyproject (pin xblick>=0.5.14,<0.6)
+uv lock                                         # after a new core rev in pyproject (pin xblick>=0.6,<0.7)
 .venv/bin/xblick-sam3 --camera test/camera --words "cup,bottle" --compile default   # needs zenohd on 7447
 ```
 
@@ -103,8 +103,8 @@ uv lock                                         # after a new core rev in pyproj
 | What | Value |
 | --- | --- |
 | Input | `<camera>/color` (`rgb8`, `rgba8`, `bgr8`, `bgra8`, `mono8`) with `camera_info` |
-| Outputs | `<camera>/sam3/detections_2d`, `<camera>/sam3/instances` (`mono16`), status `sam3` on `<camera>/diagnostics` |
-| Queryable | `<camera>/sam3/prompts` (JSON) |
+| Outputs | `<camera>/sam3/detections_2d`, `<camera>/sam3/instances` (`mono16`), status `sam3` on `/diagnostics` |
+| Queryable | `xblick/<domain>/<camera>/sam3/prompts` (JSON) |
 | `--node` | `sam3` |
 | `--threshold` / `--match-iou` / `--max-missing` | 0.5 / 0.3 / 15 |
 | `--resolution` / `--history` / `--max-hz` | 672 / 30 / 30 |

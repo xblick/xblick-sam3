@@ -18,8 +18,8 @@ masks of objects that no fixed class list covers. You can change the prompts ove
 | --- | --- | --- |
 | `<camera>/sam3/detections_2d` | `vision_msgs/Detection2DArray` | One detection per instance with its label, score, box in pixels and tracking id. |
 | `<camera>/sam3/instances` | image stream, `mono16` | One image of the colour frame's size. A pixel holds the id of its instance, or 0. |
-| `<camera>/diagnostics` | `diagnostic_msgs/DiagnosticArray` | The status `sam3`, once a second. |
-| `<camera>/sam3/prompts` | queryable, JSON | The current prompts. A query with a payload replaces them. |
+| `/diagnostics` | `diagnostic_msgs/DiagnosticArray` | The status `sam3`, once a second. |
+| `xblick/<domain>/<camera>/sam3/prompts` | queryable, JSON | The current prompts. A query with a payload replaces them. |
 
 The node reads `<camera>/color` with its `camera_info`. With `--boxes` it also reads a `Detection2DArray` topic and
 publishes one mask per given box. Every result has the stamp and the camera frame of its colour frame.
@@ -30,7 +30,7 @@ Details: [docs/topics.md](docs/topics.md).
 
 - An NVIDIA GPU with CUDA. We measured on an RTX PRO 6000 Blackwell. Alone on that GPU the node held 4.7 GiB of
   VRAM (four words, `--compile default`, 1280 x 720 at 30 frames per second, 2026-11-02).
-- Durchblick 0.5 or newer, below 0.6 (Python package `xblick`). The setup script installs it from source.
+- Durchblick 0.6 or newer, below 0.7 (Python package `xblick`). The setup script installs it from source.
 - [uv](https://docs.astral.sh/uv/) and git.
 - A Hugging Face account with access to the gated model [facebook/sam3.1](https://huggingface.co/facebook/sam3.1).
 - SAM 3's code and the SAM 3.1 checkpoint are under Meta's SAM License. Whoever uses the node uses them and is bound
@@ -130,7 +130,8 @@ All options, the prompt format and the Python class: [docs/prompts.md](docs/prom
 Every option is also a parameter of the node `<camera>/<node>`, for example `test/camera/sam3`. Durchblick's
 terminal interface (`xblick`, tab Parameters) and `xblick param` show them. Four of them change while the node
 runs: `threshold`, `match_iou`, `max_missing` and `words`. A new list of words replaces the prompts at the next frame,
-and prompts set over `<camera>/<node>/prompts` show in `words`. The other options apply at the next start, and
+and prompts set over `xblick/<domain>/<camera>/<node>/prompts` show in `words`. The other options apply at the next
+start, and
 `--param NAME:=VALUE` or `--params-file FILE` set them there
 ([Parameters](https://github.com/xblick/xblick/blob/main/docs/reference/parameters.md)).
 

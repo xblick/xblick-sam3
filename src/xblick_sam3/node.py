@@ -9,7 +9,8 @@
 What it segments:
 
 * prompts: words (--words), example boxes (exemplars: every instance like the boxed one) or both, set at the start
-  (--words) and at any time over the queryable ``<camera>/<node>/prompts`` (prompts.py, ``xblick-sam3-prompts``),
+  (--words) and at any time over the queryable ``xblick/<domain>/<camera>/<node>/prompts`` (prompts.py,
+  ``xblick-sam3-prompts``),
   which also answers with the prompts now; it answers at once, also while the model works: new prompts are checked,
   answered, and segmented from the next frame on
 * with --boxes, the boxes of a vision_msgs/Detection2DArray topic, e.g. Boxer's: one mask per box, that box's object
@@ -32,7 +33,7 @@ and publishes, stamped as the frame and in its camera frame:
 
 A frame without instances publishes an empty array and an all-zero image (a reader's view clears). Without --boxes it
 processes as fast as SAM 3.1 runs, always the newest frame; frames per second, instances per frame and the time from
-frame to results go to ``<camera>/diagnostics`` (status ``sam3``) once a second.
+frame to results go to ``/diagnostics`` (status ``sam3``) once a second.
 
 Weights (weights.py; in the node's cache directory ~/.cache/xblick/sam3, or --weights-dir): a missing SAM 3.1 checkpoint
 is downloaded at the start, before the model loads (gated: an account with access to facebook/sam3.1, logged in);
@@ -132,7 +133,8 @@ def main(argv=None) -> int:
     parser.add_argument("--camera", required=True, help="the camera's base, e.g. test/camera")
     parser.add_argument("--words", nargs="*", default=[],
                         help="text prompts at the start: words, each also comma-separated, e.g. 'cup,bottle' or cup "
-                             "\"soup can\" (while it runs: the parameter words, or <camera>/<node>/prompts with "
+                             "\"soup can\" (while it runs: the parameter words, or "
+                             "xblick/<domain>/<camera>/<node>/prompts with "
                              "exemplar boxes)")
     parser.add_argument("--boxes", default=None, metavar="TOPIC",
                         help="segment the boxes of this Detection2DArray topic, one mask each, e.g. "
@@ -217,7 +219,7 @@ def main(argv=None) -> int:
     history = FrameHistory(color, args.history, wake.set)
     box_topic = topics.check_name(args.boxes) if args.boxes else None
     boxes_in = LatestBoxes(session, box_topic, wake) if box_topic else None
-    prompts_key = f"{camera}/{args.node}/{PROMPTS}"
+    prompts_key = topics.own(topics.domain_of(session), f"{camera}/{args.node}/{PROMPTS}")  # xblick/<domain>/...
     detections_pub = db.DetectionPublisher(session, topics.detections(camera, args.node, "detections_2d"),
                                            db.Detection2DArray)
     instances_pub = None  # with the first frame's camera_info: the colour camera's

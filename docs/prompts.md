@@ -48,7 +48,7 @@ example box an *exemplar*. It means "every instance that looks like the object i
 
 ### The queryable
 
-The node answers Zenoh queries on `<camera>/sam3/prompts`.
+The node answers Zenoh queries on `xblick/<domain>/<camera>/sam3/prompts`.
 
 - A query without a payload returns the current prompts as JSON.
 - A query with a JSON payload replaces all prompts. The node applies the change between two frames and answers with
@@ -161,5 +161,6 @@ The class uses SAM 3's resolution of 1008 unless you pass `resolution=672`. The 
 Every option is also a parameter of the node `<camera>/<node>`, for example `test/camera/sam3`. The live ones
 change while the node runs: `threshold`, `match_iou`, `max_missing`, `words`; the tables mark them. The others are
 read-only and apply at the next start, where `--param NAME:=VALUE` or `--params-file FILE` set them. New words replace
-the prompts at the next frame, and prompts set over `<camera>/<node>/prompts` show in `words`. Durchblick's terminal
+the prompts at the next frame, and prompts set over `xblick/<domain>/<camera>/<node>/prompts` show in `words`.
+Durchblick's terminal
 interface (`xblick`, tab Parameters) and `xblick param` show them.
