@@ -28,39 +28,100 @@ Details: [docs/topics.md](docs/topics.md).
 
 ## Requirements
 
-- An NVIDIA GPU with CUDA. We measured on an RTX PRO 6000 Blackwell. Alone on that GPU the node held 4.7 GiB of
-  VRAM (four words, `--compile default`, 1280 x 720 at 30 frames per second, 2026-11-02).
-- Durchblick 0.6 or newer, below 0.7 (Python package `xblick`). The setup script installs it from source.
-- [uv](https://docs.astral.sh/uv/) and git.
+- Linux on x86-64 and an NVIDIA GPU with driver 580 or newer (PyTorch for CUDA 13). Alone on an RTX PRO 6000
+  Blackwell the node held 4.7 GiB of VRAM (four words, `--compile default`, 1280 x 720 at 30 frames per second).
+- Durchblick 0.6 or newer, below 0.7 (Python package `xblick`). Both ways of the install below bring it.
+- git and [uv](https://docs.astral.sh/uv/). Step 1 of the installation installs them.
 - A Hugging Face account with access to the gated model [facebook/sam3.1](https://huggingface.co/facebook/sam3.1).
 - SAM 3's code and the SAM 3.1 checkpoint are under Meta's SAM License. Whoever uses the node uses them and is bound
   by it, see [Licence and credits](#licence-and-credits).
 
 ## Install
 
-1. Ask for access on <https://huggingface.co/facebook/sam3.1>.
-2. Clone this repository and run the setup script. It creates `.venv` exactly as `uv.lock` fixes it. Then it runs
-   `xblick-sam3 --download-only`, which prints the terms of the SAM License and downloads the checkpoint.
+1. Install the prerequisites. `nvidia-smi` prints the GPU and the driver version, which must be 580 or newer. On
+   Ubuntu, `sudo apt install nvidia-driver-580` and a restart install that driver. After the installation of uv, open
+   a new terminal, so that `uv` is on `PATH`. Ask for access to the gated model on
+   <https://huggingface.co/facebook/sam3.1> with your Hugging Face account: the download in step 2 needs it.
 
    ```bash
+   nvidia-smi
+   sudo apt install git
+   wget -qO- https://astral.sh/uv/install.sh | sh
+   ```
+
+2. Install the node, log in to Hugging Face once and download the checkpoint:
+
+   ```bash
+   uv tool install git+https://github.com/xblick/xblick-sam3@v0.3.0
+   uvx --from huggingface-hub hf auth login
+   xblick-sam3 --download-only
+   ```
+
+   uv puts `xblick-sam3` and `xblick-sam3-prompts` on `PATH`, in an environment of their own, with PyTorch for CUDA
+   13 (about 3 GB to download, 6 GB on disk) and Python 3.12. It resolves the dependencies afresh within the bounds
+   of `pyproject.toml`: `uv.lock` applies only to a clone. SAM 3's code comes from the newest commit of its GitHub
+   repository. `hf auth login` asks for a token of your Hugging Face account; `HF_TOKEN` set to the token works
+   instead. `xblick-sam3 --download-only` prints the terms of the SAM License, downloads the checkpoint (3.5 GB) into
+   `~/.cache/xblick/sam3/` and checks its SHA-256. Without access or login it stops and says so; its message names
+   `.venv/bin/hf auth login`, which is the command of a clone: after `uv tool install` the `uvx` line above logs in.
+
+   `uv tool upgrade xblick-sam3` updates the dependencies within the bounds of the installed version. A newer
+   version is the same install command with its tag. `uv tool uninstall xblick-sam3` removes the node. The
+   checkpoint stays in the cache directory.
+
+3. Install the core's command `xblick` with the viewer, video files and webcams. uv puts it on `PATH`. A second
+   `uv tool install` of xblick with other extras replaces the first and removes what only the first had, so every
+   xblick node names this one line:
+
+   ```bash
+   uv tool install "xblick[rerun,video,cam]>=0.6,<0.7"
+   ```
+
+4. Start the node on photos, without a camera. Take a few JPEG photos of a room or a table, for example in
+   `~/Pictures`. Run each command in its own terminal. If the PC already runs a Zenoh router (`xblick router` or
+   `zenohd`), leave out the first one.
+
+   ```bash
+   xblick router                                         # the Zenoh router of this PC
+   xblick play "$HOME/Pictures/*.jpg" --camera demo/photos --fps 1 --loop
+   xblick-sam3 --camera demo/photos --words "cup,chair,bottle"
+   xblick rerun                                          # the viewer
+   ```
+
+   `xblick play` shows the photos one per second as the camera `demo/photos`. Name in `--words` what is in your
+   photos. The viewer shows each photo with a coloured mask and a box on every object that matches a word.
+
+### From a clone
+
+For development, and for the versions that `uv.lock` fixes:
+
+1. Clone this repository and run the setup script. It creates `.venv` exactly as `uv.lock` fixes it. Then it runs
+   `xblick-sam3 --download-only`, which prints the terms of the SAM License and downloads the checkpoint. When git
+   or uv is missing, the script stops and prints the command that installs it. `tools/setup.sh --help` describes it.
+
+   ```bash
+   git clone https://github.com/xblick/xblick-sam3.git
+   cd xblick-sam3
    tools/setup.sh
    ```
 
    The first call stops at the download, because you are not logged in yet. The error names the next step.
-3. Log in once, or set `HF_TOKEN` to your token.
+2. Log in once, or set `HF_TOKEN` to your token.
 
    ```bash
    .venv/bin/hf auth login
    ```
 
-4. Download the checkpoint (3.5 GB) into `~/.cache/xblick/sam3/`. The command checks its SHA-256.
+3. Download the checkpoint (3.5 GB) into `~/.cache/xblick/sam3/`. The command checks its SHA-256.
 
    ```bash
    .venv/bin/xblick-sam3 --download-only
    ```
 
 The venv contains PyTorch with CUDA 13 and SAM 3's code from GitHub at the commit that `uv.lock` fixes. If `HF_TOKEN`
-is set before step 2, the first call already downloads the checkpoint.
+is set before step 1, the first call already downloads the checkpoint.
+
+### Downloads at the start
 
 The node itself also downloads a missing checkpoint at its start, before it loads the model. It prints the terms,
 the file and its size first. `--download-only` serves preparation scripts: it needs no camera, no Zenoh router and
@@ -71,8 +132,8 @@ and it names the file.
 ### Where the weights are
 
 The node keeps its weights in its cache directory, `~/.cache/xblick/sam3/`. `XBLICK_HOME=/dir` moves it to `/dir/cache/sam3/`,
-and `XDG_CACHE_HOME` moves it as well. `--weights-dir DIR` names another directory. The place is the same for a
-checkout and for a pip install. [Where files are](https://github.com/xblick/xblick/blob/main/docs/reference/files.md) lists the places, and it shows how to copy the cache to a
+and `XDG_CACHE_HOME` moves it as well. `--weights-dir DIR` names another directory. The place is the same for an
+install with uv and for a clone. [Where files are](https://github.com/xblick/xblick/blob/main/docs/reference/files.md) lists the places, and it shows how to copy the cache to a
 PC without internet.
 
 Up to version 0.2.3, the weights were in the checkout's `checkpoints/`. The node does not read them there. At its start it
@@ -86,10 +147,10 @@ mkdir -p ~/.cache/xblick && mv checkpoints ~/.cache/xblick/sam3
 
 Start the node on a camera. `test/camera` is an example name. The node connects to the Zenoh router of the
 PC, which [Sessions](https://github.com/xblick/xblick/blob/main/docs/concepts/sessions.md)
-explains.
+explains. In a clone the commands are in `.venv/bin/`.
 
 ```bash
-.venv/bin/xblick-sam3 --camera test/camera --words "cup,bottle,tomato soup can" --compile default
+xblick-sam3 --camera test/camera --words "cup,bottle,tomato soup can" --compile default
 ```
 
 `--compile default` compiles the networks for about 45 s before the first frame. After that a frame takes about a
@@ -105,8 +166,8 @@ xblick rerun --spawn --detections test/camera/sam3/detections_2d \
 Read the prompts and set new ones while the node works:
 
 ```bash
-.venv/bin/xblick-sam3-prompts --camera test/camera
-.venv/bin/xblick-sam3-prompts --camera test/camera --words bowl "soup can"
+xblick-sam3-prompts --camera test/camera
+xblick-sam3-prompts --camera test/camera --words bowl "soup can"
 ```
 
 The options that most users change:
@@ -128,10 +189,10 @@ The options that most users change:
 All options, the prompt format and the Python class: [docs/prompts.md](docs/prompts.md).
 
 Every option is also a parameter of the node `<camera>/<node>`, for example `test/camera/sam3`. Durchblick's
-terminal interface (`xblick`, tab Parameters) and `xblick param` show them. Four of them change while the node
-runs: `threshold`, `match_iou`, `max_missing` and `words`. A new list of words replaces the prompts at the next frame,
-and prompts set over `xblick/<domain>/<camera>/<node>/prompts` show in `words`. The other options apply at the next
-start, and
+terminal interface (`xblick`, tab Parameters) and `xblick param` show them. Six of them change while the node
+runs: `threshold`, `match_iou`, `max_missing`, `match_distance`, `match_size` and `words`. A new list of words
+replaces the prompts at the next frame, and prompts set over `xblick/<domain>/<camera>/<node>/prompts` show in
+`words`. The other options apply at the next start, and
 `--param NAME:=VALUE` or `--params-file FILE` set them there
 ([Parameters](https://github.com/xblick/xblick/blob/main/docs/reference/parameters.md)).
 
@@ -155,7 +216,11 @@ The measurements, the method and what did not help: [docs/performance.md](docs/p
 
 ## Limits
 
-- The node treats every frame on its own. An object that the detector loses for more than 15 frames gets a new id.
+- The detector treats every frame on its own; the node's tracker gives the ids. It follows the motion of the whole
+  image (shift and scale, estimated from the masks; it needs two objects) and matches by overlap, position and size,
+  in about 1.3 ms per frame. An object that the detector loses for more than 30 frames (`--max-missing`) gets a new
+  id, and so does a part that the detector reports as an object of its own. [docs/topics.md](docs/topics.md#ids) has
+  the rules.
 - We measured agreement between 672 and 1008. We did not measure accuracy against ground truth.
 - The node accepts only resolutions that are multiples of 336.
 
